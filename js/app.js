@@ -24,6 +24,26 @@
   let roomEventsWired = false; // prevent duplicate listeners
   let wakeLock = null;
   let silentAudioEl = null;
+  
+  let lastYtTime = 0;
+  let lastYtTimestamp = 0;
+
+  function getSmoothTime() {
+    if (!ytPlayer || !ytPlayer.ready) return 0;
+    const ytTime = ytPlayer.getCurrentTime();
+    const now = Date.now();
+    
+    if (ytTime !== lastYtTime) {
+      lastYtTime = ytTime;
+      lastYtTimestamp = now;
+      return ytTime;
+    }
+    
+    if (ytPlayer.isPlaying()) {
+      return ytTime + (now - lastYtTimestamp) / 1000;
+    }
+    return ytTime;
+  }
 
   /* ---------- DOM Cache ---------- */
   const $ = (sel) => document.querySelector(sel);
@@ -283,15 +303,13 @@
 
     // Start correction loop
     syncEngine.startCorrectionLoop(
-      () => ytPlayer.getCurrentTime(),
+      () => getSmoothTime(),
       (correction) => {
         if (correction.type === 'seek') {
           ytPlayer.seekTo(correction.time, true);
-        } else if (correction.type === 'rate') {
-          ytPlayer.setPlaybackRate(correction.rate);
         }
       },
-      200 // check every 200ms for ultra-tight sync
+      500 // check every 500ms
     );
 
     // Re-sync clock every 30s (store ID so we can clear on leave)
