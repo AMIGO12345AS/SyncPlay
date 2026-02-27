@@ -309,7 +309,7 @@
           ytPlayer.seekTo(correction.time, true);
         }
       },
-      500 // check every 500ms
+      1000 // check every 1000ms (1 second) to prevent over-correcting
     );
 
     // Re-sync clock every 30s (store ID so we can clear on leave)

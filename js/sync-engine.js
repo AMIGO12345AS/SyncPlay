@@ -86,7 +86,7 @@ class SyncEngine {
 
     // Update quality
     const absDrift = Math.abs(drift);
-    const newQuality = absDrift < 0.15 ? 'good' : absDrift < 0.4 ? 'ok' : 'bad';
+    const newQuality = absDrift < 0.25 ? 'good' : absDrift < 0.6 ? 'ok' : 'bad';
     if (newQuality !== this.syncQuality) {
       this.syncQuality = newQuality;
       if (this.onQualityChange) this.onQualityChange(newQuality);
@@ -95,12 +95,12 @@ class SyncEngine {
     const now = Date.now();
     if (!this.lastCorrectionTime) this.lastCorrectionTime = 0;
 
-    // Only correct if drift is noticeable (>0.15s) AND we haven't corrected in the last 2 seconds
-    // This prevents the "stuck play" stuttering loop
-    if (absDrift > 0.15 && (now - this.lastCorrectionTime > 2000)) {
+    // Only correct if drift is noticeable (>0.25s) AND we haven't corrected in the last 3 seconds
+    // This prevents the "stuck play" stuttering loop completely
+    if (absDrift > 0.25 && (now - this.lastCorrectionTime > 3000)) {
       this.lastCorrectionTime = now;
-      // Add 0.05s forward compensation for the time it takes to execute the seek
-      return { type: 'seek', time: targetTime + 0.05, drift };
+      // Add 0.1s forward compensation for the time it takes to execute the seek
+      return { type: 'seek', time: targetTime + 0.1, drift };
     }
 
     return { type: 'none', drift };
@@ -111,7 +111,7 @@ class SyncEngine {
    * getCurrent() → player current time
    * apply(correction) → apply the correction to the player
    */
-  startCorrectionLoop(getCurrent, apply, intervalMs = 500) {
+  startCorrectionLoop(getCurrent, apply, intervalMs = 1000) {
     this.stopCorrectionLoop();
     this.correctionInterval = setInterval(() => {
       const correction = this.computeCorrection(getCurrent());
