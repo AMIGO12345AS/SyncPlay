@@ -22,7 +22,7 @@ class YouTubePlayer {
           width: '100%',
           playerVars: {
             autoplay: 0,
-            controls: 0,
+            controls: 1,
             modestbranding: 1,
             rel: 0,
             playsinline: 1,   // crucial for iOS

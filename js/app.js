@@ -752,6 +752,10 @@
         unlockAudio();
         hidePlayUnlockOverlay();
         if (isHost) {
+          if (queue.length === 0) {
+            toast('Please add a YouTube URL first', 'warning');
+            return;
+          }
           if (ytPlayer.isPlaying()) {
             ytPlayer.pause();
           } else {
@@ -876,6 +880,7 @@
         break;
 
       case 'request-toggle':
+        if (queue.length === 0) return;
         if (ytPlayer.isPlaying()) ytPlayer.pause();
         else ytPlayer.play();
         setTimeout(() => broadcastState(), 100);
