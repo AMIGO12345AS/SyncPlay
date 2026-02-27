@@ -65,6 +65,7 @@
     deviceCount: $('#device-count'),
     btnLeave: $('#btn-leave'),
     btnShare: $('#btn-share'),
+    btnManualSync: $('#btn-manual-sync'),
     // Player
     playerOverlay: $('#player-overlay'),
     visualizer: $('#visualizer'),
@@ -301,16 +302,8 @@
       else updateSyncIndicator('error', 'Drifting');
     };
 
-    // Start correction loop
-    syncEngine.startCorrectionLoop(
-      () => getSmoothTime(),
-      (correction) => {
-        if (correction.type === 'seek') {
-          ytPlayer.seekTo(correction.time, true);
-        }
-      },
-      1000 // check every 1000ms (1 second) to prevent over-correcting
-    );
+    // Show manual sync button for clients
+    dom.btnManualSync.classList.remove('hidden');
 
     // Re-sync clock every 30s (store ID so we can clear on leave)
     resyncIntervalId = setInterval(async () => {
@@ -336,9 +329,13 @@
         showPlayUnlockOverlay();
       } else {
         ytPlayer.play();
+        // Sync to exact time when starting playback
+        const expected = syncEngine.getExpectedHostTime();
+        if (expected !== null) ytPlayer.seekTo(expected, true);
       }
     } else if (!state.playing && ytPlayer.isPlaying()) {
       ytPlayer.pause();
+      ytPlayer.seekTo(state.currentTime, true); // Sync exactly on pause
     }
   }
 
@@ -860,6 +857,33 @@
         if (e.key === 'Enter') sendChat();
       });
 
+      // ---- Manual Sync ----
+      dom.btnManualSync.addEventListener('click', async () => {
+        if (isHost || !syncEngine) return;
+        
+        // Animate button
+        dom.btnManualSync.style.transform = 'rotate(180deg)';
+        dom.btnManualSync.style.transition = 'transform 0.3s ease';
+        setTimeout(() => {
+          dom.btnManualSync.style.transform = 'none';
+          dom.btnManualSync.style.transition = 'none';
+        }, 300);
+
+        toast('Syncing...', 'info', 1000);
+        
+        // Quick clock resync
+        try {
+          const pingSender = peerMgr.createPingSender();
+          await syncEngine.performClockSync(pingSender, 3);
+        } catch (e) {}
+
+        const expected = syncEngine.getExpectedHostTime();
+        if (expected !== null) {
+          ytPlayer.seekTo(expected, true);
+          toast('Synced to Host!', 'success');
+        }
+      });
+
       // ---- Leave ----
       dom.btnLeave.addEventListener('click', leaveRoom);
 
@@ -1031,6 +1055,7 @@
     dom.progressThumb.style.left = '0%';
     dom.timeCurrent.textContent = '0:00';
     dom.timeTotal.textContent = '0:00';
+    dom.btnManualSync.classList.add('hidden');
 
     if (wakeLock) {
       wakeLock.release().catch(() => {});

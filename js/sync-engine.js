@@ -64,6 +64,15 @@ class SyncEngine {
     this.lastHostState = state;
   }
 
+  getExpectedHostTime() {
+    if (!this.lastHostState) return null;
+    const state = this.lastHostState;
+    if (!state.playing) return state.currentTime;
+    const hostNow = this.toHostTime(Date.now());
+    const elapsed = (hostNow - state.timestamp) / 1000;
+    return state.currentTime + elapsed;
+  }
+
   /**
    * Given the local player's current time, compute a correction.
    * Returns: { type: 'none' | 'seek' | 'rate', time?, rate? }
