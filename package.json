@@ -1,0 +1,10 @@
+{
+  "name": "syncplay",
+  "version": "1.0.0",
+  "description": "Multi-device YouTube music sync — browser-based, free, no sideload",
+  "private": true,
+  "scripts": {
+    "dev": "node serve.js",
+    "start": "node serve.js"
+  }
+}

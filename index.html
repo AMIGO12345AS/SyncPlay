@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SyncPlay</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0a0a1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SyncPlay">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container"></div>
+
+  <!-- ===================== SCREEN: HOME ===================== -->
+  <div id="screen-home" class="screen active">
+    <div class="home-container">
+      <div class="logo-section">
+        <div class="logo-icon">
+          <span class="material-icons-round">graphic_eq</span>
+        </div>
+        <h1 class="app-title">Sync<span class="accent">Play</span></h1>
+        <p class="app-subtitle">Multi-Device YouTube Sync</p>
+      </div>
+
+      <div class="home-actions">
+        <!-- Create Room -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <span class="material-icons-round card-icon">celebration</span>
+            <h3>Create a Room</h3>
+          </div>
+          <p class="card-desc">Start playing music &amp; invite your other device</p>
+          <input type="text" id="host-name" class="input" placeholder="Device name (e.g. iPhone)" maxlength="20" autocomplete="off">
+          <button id="btn-create" class="btn btn-primary btn-full">
+            <span class="material-icons-round">add_circle</span>
+            Create Room
+          </button>
+        </div>
+
+        <div class="divider-text"><span>or</span></div>
+
+        <!-- Join Room -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <span class="material-icons-round card-icon">group_add</span>
+            <h3>Join a Room</h3>
+          </div>
+          <p class="card-desc">Enter the room code from your other device</p>
+          <input type="text" id="guest-name" class="input" placeholder="Device name (e.g. iPad)" maxlength="20" autocomplete="off">
+          <input type="text" id="room-code-input" class="input room-code-field" placeholder="ROOM CODE" maxlength="7" autocomplete="off" spellcheck="false">
+          <button id="btn-join" class="btn btn-secondary btn-full">
+            <span class="material-icons-round">login</span>
+            Join Room
+          </button>
+        </div>
+      </div>
+
+      <div class="features-section">
+        <div class="features-grid">
+          <div class="feature-item">
+            <span class="material-icons-round">sync</span>
+            <span>Perfect Sync</span>
+          </div>
+          <div class="feature-item">
+            <span class="material-icons-round">queue_music</span>
+            <span>Queue</span>
+          </div>
+          <div class="feature-item">
+            <span class="material-icons-round">chat</span>
+            <span>Chat</span>
+          </div>
+          <div class="feature-item">
+            <span class="material-icons-round">wifi</span>
+            <span>P2P / No Server</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: ROOM ===================== -->
+  <div id="screen-room" class="screen">
+    <div class="room-container">
+
+      <!-- Room Header -->
+      <header class="room-header">
+        <div class="room-info">
+          <button id="btn-leave" class="btn-icon" title="Leave Room">
+            <span class="material-icons-round">arrow_back</span>
+          </button>
+          <div class="room-code-display">
+            <span class="label">Room</span>
+            <span id="room-code-text" class="code">---</span>
+          </div>
+        </div>
+        <div class="room-status">
+          <div class="sync-indicator" id="sync-indicator">
+            <span class="sync-dot"></span>
+            <span class="sync-text" id="sync-text">Connecting</span>
+          </div>
+          <div class="device-count" id="device-count-wrapper">
+            <span class="material-icons-round">devices</span>
+            <span id="device-count">1</span>
+          </div>
+          <button id="btn-share" class="btn-icon" title="Share Room">
+            <span class="material-icons-round">share</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Player -->
+      <div class="player-section">
+        <div class="player-wrapper" id="player-wrapper">
+          <div id="youtube-player"></div>
+          <div id="player-overlay" class="player-overlay active">
+            <span class="material-icons-round">play_circle</span>
+            <p>Paste a YouTube URL below to start</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visualizer -->
+      <div id="visualizer" class="visualizer hidden">
+        <div class="viz-bar"></div><div class="viz-bar"></div><div class="viz-bar"></div>
+        <div class="viz-bar"></div><div class="viz-bar"></div><div class="viz-bar"></div>
+        <div class="viz-bar"></div><div class="viz-bar"></div><div class="viz-bar"></div>
+        <div class="viz-bar"></div><div class="viz-bar"></div><div class="viz-bar"></div>
+        <div class="viz-bar"></div><div class="viz-bar"></div><div class="viz-bar"></div>
+        <div class="viz-bar"></div><div class="viz-bar"></div><div class="viz-bar"></div>
+        <div class="viz-bar"></div><div class="viz-bar"></div>
+      </div>
+
+      <!-- Now Playing -->
+      <div class="now-playing">
+        <div class="track-info">
+          <h3 id="track-title">No track playing</h3>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-section">
+        <span id="time-current" class="time-label">0:00</span>
+        <div class="progress-bar" id="progress-bar">
+          <div class="progress-buffered" id="progress-buffered"></div>
+          <div class="progress-fill" id="progress-fill"></div>
+          <div class="progress-thumb" id="progress-thumb"></div>
+        </div>
+        <span id="time-total" class="time-label">0:00</span>
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="playback-controls">
+        <button id="btn-prev" class="btn-icon ctrl-btn" title="Previous">
+          <span class="material-icons-round">skip_previous</span>
+        </button>
+        <button id="btn-play" class="btn-play" title="Play / Pause">
+          <span class="material-icons-round" id="play-icon">play_arrow</span>
+        </button>
+        <button id="btn-next" class="btn-icon ctrl-btn" title="Next">
+          <span class="material-icons-round">skip_next</span>
+        </button>
+        <div class="volume-control">
+          <button id="btn-volume" class="btn-icon ctrl-btn" title="Mute / Unmute">
+            <span class="material-icons-round" id="volume-icon">volume_up</span>
+          </button>
+          <input type="range" id="volume-slider" min="0" max="100" value="100" class="slider">
+        </div>
+      </div>
+
+      <!-- URL Input -->
+      <div class="url-section">
+        <div class="url-input-group">
+          <span class="material-icons-round url-icon">link</span>
+          <input type="url" id="url-input" class="input" placeholder="Paste YouTube URL..." autocomplete="off" spellcheck="false">
+          <button id="btn-add" class="btn btn-primary btn-small">
+            <span class="material-icons-round">add</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs-section">
+        <div class="tab-buttons">
+          <button class="tab-btn active" data-tab="queue">
+            <span class="material-icons-round">queue_music</span>
+            <span class="tab-label">Queue</span>
+          </button>
+          <button class="tab-btn" data-tab="devices">
+            <span class="material-icons-round">devices</span>
+            <span class="tab-label">Devices</span>
+          </button>
+          <button class="tab-btn" data-tab="chat">
+            <span class="material-icons-round">chat</span>
+            <span class="tab-label">Chat</span>
+            <span id="chat-badge" class="badge hidden">0</span>
+          </button>
+        </div>
+
+        <!-- Queue Tab -->
+        <div class="tab-content active" id="tab-queue">
+          <div id="queue-list" class="list-container">
+            <div class="empty-state" id="queue-empty">
+              <span class="material-icons-round">queue_music</span>
+              <p>Queue is empty</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Devices Tab -->
+        <div class="tab-content" id="tab-devices">
+          <div id="device-list" class="list-container">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Chat Tab -->
+        <div class="tab-content" id="tab-chat">
+          <div id="chat-messages" class="chat-messages">
+            <div class="empty-state" id="chat-empty">
+              <span class="material-icons-round">chat_bubble_outline</span>
+              <p>No messages yet</p>
+            </div>
+          </div>
+          <div class="chat-input-section">
+            <input type="text" id="chat-input" class="input" placeholder="Type a message..." maxlength="500" autocomplete="off">
+            <button id="btn-send" class="btn-icon">
+              <span class="material-icons-round">send</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================== SHARE MODAL ===================== -->
+  <div id="share-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content glass-card">
+      <h3>Share Room</h3>
+      <div class="room-code-large" id="share-room-code">--- ---</div>
+      <p class="share-hint">Share this code with your other device</p>
+      <canvas id="qr-canvas" width="180" height="180"></canvas>
+      <button id="btn-copy-code" class="btn btn-primary btn-full">
+        <span class="material-icons-round">content_copy</span>
+        Copy Code
+      </button>
+      <button id="btn-close-modal" class="btn btn-ghost btn-full">Close</button>
+    </div>
+  </div>
+
+  <!-- ===================== LOADING OVERLAY ===================== -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loading-text">Connecting...</p>
+  </div>
+
+  <!-- ===================== SCRIPTS ===================== -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/youtube-player.js"></script>
+  <script src="js/sync-engine.js"></script>
+  <script src="js/peer-manager.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
