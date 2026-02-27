@@ -92,18 +92,25 @@ class SyncEngine {
       if (this.onQualityChange) this.onQualityChange(newQuality);
     }
 
-    // Hard seek for large drift (>1s)
-    if (absDrift > 1.0) {
+    // Hard seek for large drift (>0.5s)
+    if (absDrift > 0.5) {
       return { type: 'seek', time: targetTime, drift };
     }
-    // Micro-seek for moderate drift (>0.15s)
-    // YouTube API doesn't support arbitrary playback rates,
-    // so we nudge with a small seek instead
-    if (absDrift > 0.15) {
-      return { type: 'seek', time: targetTime, drift };
+    
+    // 100% Perfect Sync: Micro-adjust playback rate to catch up smoothly without buffering
+    // YouTube supports rates: 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0
+    if (absDrift > 0.03) { // 30ms threshold for "perfect" sync
+      if (drift > 0) {
+        // We are behind, speed up slightly
+        return { type: 'rate', rate: 1.25, drift };
+      } else {
+        // We are ahead, slow down slightly
+        return { type: 'rate', rate: 0.75, drift };
+      }
     }
 
-    return { type: 'none', drift };
+    // If within 30ms, we are perfectly synced
+    return { type: 'rate', rate: 1.0, drift };
   }
 
   /**
@@ -111,16 +118,11 @@ class SyncEngine {
    * getCurrent() → player current time
    * apply(correction) → apply the correction to the player
    */
-  startCorrectionLoop(getCurrent, apply, intervalMs = 500) {
+  startCorrectionLoop(getCurrent, apply, intervalMs = 200) {
     this.stopCorrectionLoop();
     this.correctionInterval = setInterval(() => {
       const correction = this.computeCorrection(getCurrent());
-      if (correction.type !== 'none') {
-        apply(correction);
-      } else {
-        // Reset rate to 1 if we're in sync
-        apply({ type: 'rate', rate: 1.0, drift: 0 });
-      }
+      apply(correction);
       if (this.onCorrection) this.onCorrection(correction);
     }, intervalMs);
   }

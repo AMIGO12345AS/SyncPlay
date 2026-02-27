@@ -22,6 +22,8 @@
   let resyncIntervalId = null; // clock re-sync interval
   let currentLoadedVideoId = null; // track what video is loaded on client
   let roomEventsWired = false; // prevent duplicate listeners
+  let wakeLock = null;
+  let silentAudioEl = null;
 
   /* ---------- DOM Cache ---------- */
   const $ = (sel) => document.querySelector(sel);
@@ -285,10 +287,11 @@
       (correction) => {
         if (correction.type === 'seek') {
           ytPlayer.seekTo(correction.time, true);
+        } else if (correction.type === 'rate') {
+          ytPlayer.setPlaybackRate(correction.rate);
         }
-        // No rate adjustment — YouTube API doesn't support arbitrary rates
       },
-      400 // check every 400ms
+      200 // check every 200ms for ultra-tight sync
     );
 
     // Re-sync clock every 30s (store ID so we can clear on leave)
@@ -1011,15 +1014,25 @@
     dom.timeCurrent.textContent = '0:00';
     dom.timeTotal.textContent = '0:00';
 
+    if (wakeLock) {
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
+    }
+    if (silentAudioEl) {
+      silentAudioEl.pause();
+      silentAudioEl = null;
+    }
+
     showScreen('home');
     toast('Left the room', 'info');
   }
 
-  /* ------ iOS audio unlock ------ */
+  /* ------ iOS audio unlock & Background Play ------ */
   function unlockAudio() {
     if (userInteracted) return;
     userInteracted = true;
-    // Create and play a silent audio context to unlock
+    
+    // 1. Unlock Web Audio API
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const buf = ctx.createBuffer(1, 1, 22050);
@@ -1029,7 +1042,46 @@
       src.start(0);
       ctx.resume();
     } catch { /* ignore */ }
+
+    // 2. Request Wake Lock to keep screen/CPU alive
+    requestWakeLock();
+
+    // 3. Start silent audio loop to keep background execution alive on iOS
+    startSilentAudioLoop();
   }
+
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+          console.log('Wake Lock released');
+        });
+      }
+    } catch (err) {
+      console.warn('Wake Lock error:', err);
+    }
+  }
+
+  function startSilentAudioLoop() {
+    if (silentAudioEl) return;
+    
+    // Create a tiny silent base64 audio file
+    const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+    silentAudioEl = new Audio(silentWav);
+    silentAudioEl.loop = true;
+    silentAudioEl.volume = 0.01; // Almost zero
+    
+    // Play it to keep the browser process alive in the background
+    silentAudioEl.play().catch(() => {});
+  }
+
+  // Re-request wake lock when tab becomes visible again
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && userInteracted) {
+      requestWakeLock();
+    }
+  });
 
   // Unlock on first interaction
   document.addEventListener('touchstart', unlockAudio, { once: true });
